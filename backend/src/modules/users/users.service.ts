@@ -6,7 +6,7 @@ import { hashPassword } from '../../utils/password.js';
 import { events, USER_VERIFICATION_REQUESTED } from '../../lib/events.js';
 import { ApiError } from '../../utils/ApiError.js';
 
-const safeUserSelect = {
+export const safeUserSelect = {
   id: true,
   name: true,
   email: true,
