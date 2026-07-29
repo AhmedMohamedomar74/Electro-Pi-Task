@@ -1,0 +1,9 @@
+node_modules/
+.env
+dist/
+.DS_Store
+agent
+backend/.agents
+backend/.claude
+backend/.windsurf
+backend/skills-lock.json
