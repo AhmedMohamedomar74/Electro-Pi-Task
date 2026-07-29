@@ -1,7 +1,9 @@
 import express from 'express';
+import swaggerUi from 'swagger-ui-express';
 import { pinoHttp } from 'pino-http';
 import { logger } from './config/logger.js';
 import { corsMiddleware, helmetMiddleware } from './config/security.js';
+import { swaggerSpec } from './config/swagger.js';
 import { v1Router } from './routes/index.js';
 import { notFound } from './middlewares/notFound.js';
 import { errorHandler } from './middlewares/errorHandler.js';
@@ -31,6 +33,7 @@ app.get('/health', async (_req, res) => {
   }
 });
 
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api/v1', v1Router);
 app.use(notFound);
 app.use(errorHandler);

@@ -1,33 +1,33 @@
-import bcrypt from 'bcrypt';
 import { env } from '../src/config/env.js';
+import { hashPassword } from '../src/utils/password.js';
 import { prisma } from '../src/lib/prisma.js';
 
-const SALT_ROUNDS = 10;
-
 async function main() {
-  const hashedPassword = await bcrypt.hash(env.ADMIN_PASSWORD, SALT_ROUNDS);
-  const demoPassword = await bcrypt.hash('demo1234', SALT_ROUNDS);
+  const hashedPassword = await hashPassword(env.ADMIN_PASSWORD);
+  const demoPassword = await hashPassword('demo1234');
 
   const admin = await prisma.user.upsert({
     where: { email: env.ADMIN_EMAIL },
-    update: { name: 'Admin', hashedPassword, role: 'ADMIN' },
+    update: { name: 'Admin', hashedPassword, role: 'ADMIN', isVerified: true },
     create: {
       name: 'Admin',
       email: env.ADMIN_EMAIL,
       hashedPassword,
       role: 'ADMIN',
+      isVerified: true,
     },
   });
   console.log('Admin user:', admin.email);
 
   const member = await prisma.user.upsert({
     where: { email: 'member@example.com' },
-    update: { name: 'Demo Member', hashedPassword: demoPassword, role: 'MEMBER' },
+    update: { name: 'Demo Member', hashedPassword: demoPassword, role: 'MEMBER', isVerified: true },
     create: {
       name: 'Demo Member',
       email: 'member@example.com',
       hashedPassword: demoPassword,
       role: 'MEMBER',
+      isVerified: true,
     },
   });
   console.log('Demo member:', member.email);
