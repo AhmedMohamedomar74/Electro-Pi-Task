@@ -2,13 +2,15 @@
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package*.json ./
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
 # ---- build ----
 FROM node:22-alpine AS build
 WORKDIR /app
-COPY package*.json ./
+COPY package*.json prisma.config.ts ./
+COPY prisma/ prisma/
 RUN npm ci
+RUN npx prisma generate
 COPY . .
 RUN npm run build
 
