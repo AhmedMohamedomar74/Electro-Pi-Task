@@ -62,15 +62,14 @@ const assertIsCreatorOrAdmin = (task: { creatorId: string }, currentUser: Curren
   }
 };
 
-const stripMembers = <T extends { project: { members: unknown } }>(task: T) => {
-  const { project, ...rest } = task;
-  const { members: _members, ...projectRest } = project as { members: unknown } & Record<string, unknown>;
-  return { ...rest, project: projectRest };
+const dropProject = <T extends { project: unknown }>(task: T) => {
+  const { project: _project, ...rest } = task;
+  return rest;
 };
 
 export const getTaskById = async (id: string, currentUser: CurrentUser) => {
   const task = await findTaskWithAccessCheck(id, currentUser);
-  return stripMembers(task);
+  return dropProject(task);
 };
 
 const assertAssigneeIsProjectMember = async (projectId: string, assigneeId: string) => {

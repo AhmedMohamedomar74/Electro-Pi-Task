@@ -45,15 +45,19 @@ export const getProjectById = async (id: string, currentUser: { id: string; role
   return project;
 };
 
+const projectInclude = {
+  members: { include: { user: { select: safeUserSelect } } },
+} as const;
+
 export const createProject = async (body: { name: string; description?: string }) => {
-  return prisma.project.create({ data: body });
+  return prisma.project.create({ data: body, include: projectInclude });
 };
 
 export const updateProject = async (id: string, body: { name?: string; description?: string }) => {
   const project = await prisma.project.findUnique({ where: { id } });
   if (!project) throw ApiError.notFound('Project not found');
 
-  return prisma.project.update({ where: { id }, data: body });
+  return prisma.project.update({ where: { id }, data: body, include: projectInclude });
 };
 
 export const deleteProject = async (id: string) => {
