@@ -3,7 +3,7 @@ import { validate } from '../../middlewares/validate.js';
 import { authenticate } from '../../middlewares/authenticate.js';
 import { authorize } from '../../middlewares/authorize.js';
 import * as projectsController from './projects.controller.js';
-import { createProjectSchema, updateProjectSchema, addMemberSchema } from './projects.validation.js';
+import { createProjectSchema, updateProjectSchema, addMemberSchema, listProjectsQuerySchema } from './projects.validation.js';
 
 const router = Router();
 
@@ -18,13 +18,20 @@ router.use(authenticate);
  *     security:
  *       - AdminAuth: []
  *       - MemberAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, default: 20, maximum: 100 }
  *     responses:
  *       200:
  *         description: Array of projects
  *       401:
  *         description: Missing or invalid token
  */
-router.get('/', projectsController.list);
+router.get('/', validate({ query: listProjectsQuerySchema }), projectsController.list);
 
 /**
  * @openapi

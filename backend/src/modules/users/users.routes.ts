@@ -3,7 +3,7 @@ import { validate } from '../../middlewares/validate.js';
 import { authenticate } from '../../middlewares/authenticate.js';
 import { authorize } from '../../middlewares/authorize.js';
 import * as usersController from './users.controller.js';
-import { createUserSchema, updateUserSchema } from './users.validation.js';
+import { createUserSchema, updateUserSchema, listUsersQuerySchema } from './users.validation.js';
 
 const router = Router();
 
@@ -17,6 +17,13 @@ router.use(authenticate, authorize('ADMIN'));
  *     summary: List all users (admin only)
  *     security:
  *       - AdminAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, default: 20, maximum: 100 }
  *     responses:
  *       200:
  *         description: Array of users
@@ -25,7 +32,7 @@ router.use(authenticate, authorize('ADMIN'));
  *       403:
  *         description: Insufficient permissions
  */
-router.get('/', usersController.list);
+router.get('/', validate({ query: listUsersQuerySchema }), usersController.list);
 
 /**
  * @openapi

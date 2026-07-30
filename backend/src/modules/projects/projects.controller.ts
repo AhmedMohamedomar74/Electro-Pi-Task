@@ -1,11 +1,14 @@
 import type { Request, Response } from 'express';
 import { catchAsync } from '../../utils/catchAsync.js';
 import { sendSuccess } from '../../utils/ApiResponse.js';
+import { buildMeta } from '../../utils/pagination.js';
+import type { PaginationQuery } from '../../utils/pagination.js';
 import * as projectsService from './projects.service.js';
 
 export const list = catchAsync(async (req: Request, res: Response) => {
-  const projects = await projectsService.listProjects(req.user!);
-  sendSuccess(res, 200, projects);
+  const query = req.query as unknown as PaginationQuery;
+  const { projects, total } = await projectsService.listProjects(req.user!, query);
+  sendSuccess(res, 200, projects, 'Success', buildMeta(total, query.page, query.limit));
 });
 
 export const getOne = catchAsync(async (req: Request, res: Response) => {

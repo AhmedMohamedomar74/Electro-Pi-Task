@@ -5,6 +5,8 @@ import { sha256 } from '../../utils/hash.js';
 import { hashPassword } from '../../utils/password.js';
 import { events, USER_VERIFICATION_REQUESTED } from '../../lib/events.js';
 import { ApiError } from '../../utils/ApiError.js';
+import type { PaginationQuery } from '../../utils/pagination.js';
+import { toSkipTake } from '../../utils/pagination.js';
 
 export const safeUserSelect = {
   id: true,
@@ -15,11 +17,13 @@ export const safeUserSelect = {
   createdAt: true,
 } as const;
 
-export const listUsers = async () => {
-  return prisma.user.findMany({
-    select: safeUserSelect,
-    orderBy: { createdAt: 'desc' },
-  });
+export const listUsers = async (pagination: PaginationQuery) => {
+  const { skip, take } = toSkipTake(pagination);
+  const [users, total] = await Promise.all([
+    prisma.user.findMany({ select: safeUserSelect, orderBy: { createdAt: 'desc' }, skip, take }),
+    prisma.user.count(),
+  ]);
+  return { users, total };
 };
 
 export const createUser = async (body: { name: string; email: string; password: string; role: 'ADMIN' | 'MEMBER' }) => {

@@ -2,28 +2,27 @@ import { prisma } from '../../lib/prisma.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { safeUserSelect } from '../users/users.service.js';
 import type { Role } from '../../generated/prisma-client/client.js';
+import type { PaginationQuery } from '../../utils/pagination.js';
+import { toSkipTake } from '../../utils/pagination.js';
 
-export const listProjects = async (currentUser: { id: string; role: Role }) => {
-  if (currentUser.role === 'ADMIN') {
-    return prisma.project.findMany({
-      include: {
-        members: {
-          include: { user: { select: safeUserSelect } },
-        },
-      },
+export const listProjects = async (currentUser: { id: string; role: Role }, pagination: PaginationQuery) => {
+  const { skip, take } = toSkipTake(pagination);
+  const where = currentUser.role === 'ADMIN'
+    ? {}
+    : { members: { some: { userId: currentUser.id } } };
+
+  const [projects, total] = await Promise.all([
+    prisma.project.findMany({
+      where,
+      include: { members: { include: { user: { select: safeUserSelect } } } },
       orderBy: { createdAt: 'desc' },
-    });
-  }
+      skip,
+      take,
+    }),
+    prisma.project.count({ where }),
+  ]);
 
-  return prisma.project.findMany({
-    where: { members: { some: { userId: currentUser.id } } },
-    include: {
-      members: {
-        include: { user: { select: safeUserSelect } },
-      },
-    },
-    orderBy: { createdAt: 'desc' },
-  });
+  return { projects, total };
 };
 
 export const getProjectById = async (id: string, currentUser: { id: string; role: Role }) => {

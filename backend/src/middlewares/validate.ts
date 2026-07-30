@@ -11,7 +11,13 @@ type ValidationSchemas = {
 export const validate = (schemas: ValidationSchemas) =>
   catchAsync(async (req: Request, _res: Response, next: NextFunction) => {
     if (schemas.body) req.body = await schemas.body.parseAsync(req.body);
-    if (schemas.query) req.query = await schemas.query.parseAsync(req.query) as Record<string, string>;
-    if (schemas.params) req.params = await schemas.params.parseAsync(req.params) as Record<string, string>;
+    if (schemas.query) {
+      const parsed = await schemas.query.parseAsync(req.query);
+      Object.defineProperty(req, 'query', { get: () => parsed, configurable: true });
+    }
+    if (schemas.params) {
+      const parsed = await schemas.params.parseAsync(req.params);
+      Object.defineProperty(req, 'params', { get: () => parsed, configurable: true });
+    }
     next();
   });

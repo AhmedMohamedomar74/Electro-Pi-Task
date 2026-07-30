@@ -3,7 +3,7 @@
 Base URL (local dev): `http://localhost:3000/api/v1`
 Interactive Swagger UI: `http://localhost:3000/api/docs`
 
-This document covers the **Auth**, **Users**, and **Projects** modules. `Tasks` are not built yet.
+This document covers the **Auth**, **Users**, **Projects**, and **Tasks** modules.
 
 ---
 
@@ -165,10 +165,14 @@ Response `200` with the updated profile (same shape as `GET /auth/me`).
 Every route below requires `Authorization: ADMIN <token>`. A `MEMBER` token gets `403` on all of them.
 
 ### `GET /users`
-Response `200`: array of users (no password/token fields):
+
+Query params: `page` (default 1) / `limit` (default 20, max 100). Response now includes a `meta` object alongside `data`:
+
+Response `200`:
 ```json
 { "success": true, "message": "Success",
-  "data": [ { "id": "uuid", "name": "Jane", "email": "jane@example.com", "role": "MEMBER", "isVerified": true, "createdAt": "..." }, ... ] }
+  "data": [ { "id": "uuid", "name": "Jane", "email": "jane@example.com", "role": "MEMBER", "isVerified": true, "createdAt": "..." }, ... ],
+  "meta": { "page": 1, "limit": 20, "total": 3, "totalPages": 1 } }
 ```
 Useful for populating an "add member to project" picker once the Projects module exists.
 
@@ -210,7 +214,7 @@ Same scheme as all other endpoints — `` `${scheme} ${accessToken}` `` (see §1
 ---
 
 ### `GET /projects`
-List projects. Admins see all projects; members see only their own.
+List projects. Admins see all projects; members see only their own. Supports `page` (default 1) / `limit` (default 20, max 100) query params. Response includes `meta`:
 
 Response `200`:
 ```json
@@ -224,8 +228,8 @@ Response `200`:
         }
       ]
     }
-  ]
-}
+  ],
+  "meta": { "page": 1, "limit": 20, "total": 5, "totalPages": 1 } }
 ```
 
 ---
@@ -305,7 +309,126 @@ Response `200`, `data: null`.
 
 ---
 
-## 7. Frontend integration checklist
+## 7. Tasks endpoints (`/tasks/*`)
+
+### Access rules
+| Role | List / View | Create | Full Edit | Status-only Edit | Delete | Assign to non-member |
+|---|---|---|---|---|---|---|
+| Admin | All tasks, any project | ✅ anywhere | ✅ anywhere | ✅ anywhere | ✅ anywhere | ❌ 400 (data-consistency invariant) |
+| Member (creator) | Only tasks in projects they belong to | ✅ in own projects | ✅ own tasks | ✅ own tasks (via `/status`) | ✅ own tasks | ❌ 400 (same invariant) |
+| Member (assignee, not creator) | same | same | ❌ 403 | ✅ own tasks (via `/status`) | ❌ 403 | ❌ 400 |
+| Member (neither) | same | same | ❌ 403 | ❌ 403 | ❌ 403 | ❌ 400 |
+
+### Authorization header
+Same scheme as all other endpoints — `` `${scheme} ${accessToken}` `` (see §1). Access is membership-based: a `MEMBER` who doesn't belong to a task's project gets `404` on single-resource fetches and mutations, and an empty page on `GET /tasks` with a `projectId` filter for a project they can't see. However, even with project access, full edit/delete rights are further scoped to the task's **creator** or an **Admin**, and status-only write is additionally granted to the task's **assignee** (via the dedicated `/status` endpoint). Members who belong to the project but are neither creator nor assignee get `403` on all write operations.
+
+---
+
+### `GET /tasks`
+
+Query params (all optional):
+| Param | Type | Description |
+|---|---|---|
+| `page` | integer, default 1 | Page number |
+| `limit` | integer, default 20, max 100 | Items per page |
+| `projectId` | uuid | Filter by project |
+| `status` | `TODO` / `IN_PROGRESS` / `DONE` | Filter by status |
+| `priority` | `LOW` / `MEDIUM` / `HIGH` | Filter by priority |
+| `assigneeId` | uuid | Filter by assignee |
+
+Response `200`:
+```json
+{ "success": true, "message": "Success",
+  "data": [
+    { "id": "uuid", "title": "Implement login", "description": "JWT-based auth", "status": "TODO",
+      "priority": "HIGH", "dueDate": "2026-08-15T00:00:00Z", "projectId": "uuid",
+      "creatorId": "uuid", "assigneeId": "uuid",
+      "createdAt": "2026-...", "updatedAt": "2026-...",
+      "creator": { "id": "uuid", "name": "Admin", "email": "admin@example.com", "role": "ADMIN", "isVerified": true, "createdAt": "..." },
+      "assignee": { "id": "uuid", "name": "Member", "email": "member@example.com", "role": "MEMBER", "isVerified": true, "createdAt": "..." } }
+  ],
+  "meta": { "page": 1, "limit": 20, "total": 10, "totalPages": 1 } }
+```
+
+---
+
+### `GET /tasks/my`
+
+Returns only tasks assigned to the current caller (`assigneeId === caller.id`). Implicitly scoped — no need to pass `assigneeId`.
+
+Query params (all optional):
+| Param | Type | Description |
+|---|---|---|
+| `page` | integer, default 1 | Page number |
+| `limit` | integer, default 20, max 100 | Items per page |
+| `projectId` | uuid | Filter by project |
+| `status` | `TODO` / `IN_PROGRESS` / `DONE` | Filter by status |
+| `priority` | `LOW` / `MEDIUM` / `HIGH` | Filter by priority |
+
+Response `200` — same shape as `GET /tasks` including `meta`.
+
+---
+
+### `GET /tasks/:id`
+
+Get a single task. Members who don't belong to the task's project get `404`.
+
+Response `200` — same shape as a single item in the list above. `404` if not found or not accessible.
+
+---
+
+### `POST /tasks`
+
+Create a task in a project.
+
+Request:
+```json
+{ "projectId": "uuid", "title": "Implement login", "description": "JWT-based auth",
+  "status": "TODO", "priority": "HIGH", "dueDate": "2026-08-15T00:00:00Z", "assigneeId": "uuid" }
+```
+Only `projectId` and `title` are required; everything else is optional.
+
+Response `201` — the created task (same shape as list item, but without `project`).
+- `400` — validation error, or `assigneeId` is not a member of the project.
+- `404` — project not found or not accessible.
+
+---
+
+### `PATCH /tasks/:id`
+
+Update a task. At least one field required.
+
+Request:
+```json
+{ "status": "IN_PROGRESS", "assigneeId": null }
+```
+
+`assigneeId` can be set to `null` to explicitly un-assign the task. Omit the field to leave assignee unchanged.
+
+Response `200` with the updated task. `400` / `404` same as create. **`403` if the caller is neither the task's creator nor an Admin** — the assignee must use `PATCH /tasks/:id/status` instead.
+
+---
+
+### `PATCH /tasks/:id/status`
+
+Dedicated endpoint to update only the `status` field. Useful for drag-and-drop kanban-style UIs.
+
+Request:
+```json
+{ "status": "DONE" }
+```
+
+Response `200` with the updated task. `400` if validation fails or status is invalid. **`403` if the caller is neither the task's creator/assignee nor an Admin.** `404` if not found or not accessible.
+
+---
+
+### `DELETE /tasks/:id`
+
+Response `200`, `data: null`. **`403` if the caller is neither the task's creator nor an Admin.** `404` if not found or not accessible.
+
+---
+
+## 8. Frontend integration checklist
 
 - [ ] Store `{ accessToken, refreshToken, scheme }` together after login/verify/refresh; clear all three on logout or on a 401 from `/refresh`.
 - [ ] Build every authenticated request's header as `` `${scheme} ${accessToken}` `` — **not** `Bearer`.
@@ -314,4 +437,5 @@ Response `200`, `data: null`.
 - [ ] Implement the 3-screen forgot-password flow (request OTP → enter OTP → set new password), passing the `resetToken` from step 2 into step 3 without asking the user to see/copy it.
 - [ ] On any `401` from a protected call, attempt one `POST /auth/refresh`; if that also fails, force logout.
 - [ ] Role-gate Admin-only UI (user management, and later project creation) based on the `role` field from `GET /auth/me` — but always let the backend be the real enforcement (`403` responses), the frontend gating is UX-only.
+- [ ] Paginate list views (`/users`, `/projects`, `/tasks`) using `page`/`limit` query params; handle `meta.totalPages` to render page controls.
 - [ ] Full request/response schemas with examples are also live at `/api/docs` (Swagger UI) if anything here is ambiguous.
