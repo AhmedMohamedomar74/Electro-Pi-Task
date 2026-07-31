@@ -33,10 +33,10 @@ async function main() {
   console.log('Demo member:', member.email);
 
   const project = await prisma.project.upsert({
-    where: { id: '00000000-0000-0000-0000-000000000001' },
+    where: { id: 'a1000000-0000-4000-8000-000000000001' },
     update: { name: 'Demo Project', description: 'A demo project for testing' },
     create: {
-      id: '00000000-0000-0000-0000-000000000001',
+      id: 'a1000000-0000-4000-8000-000000000001',
       name: 'Demo Project',
       description: 'A demo project for testing',
     },
@@ -56,10 +56,10 @@ async function main() {
   console.log('Project members added');
 
   await prisma.task.upsert({
-    where: { id: '00000000-0000-0000-0000-000000000002' },
+    where: { id: 'a1000000-0000-4000-8000-000000000002' },
     update: { title: 'Set up CI pipeline' },
     create: {
-      id: '00000000-0000-0000-0000-000000000002',
+      id: 'a1000000-0000-4000-8000-000000000002',
       title: 'Set up CI pipeline',
       description: 'Configure GitHub Actions for automated testing',
       status: 'TODO',

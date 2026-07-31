@@ -19,8 +19,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${plusJakartaSans.variable} h-full`}>
-      <body className="h-full antialiased">
+    <html lang="en" className={`${plusJakartaSans.variable} h-full`} suppressHydrationWarning>
+      <body className="h-full antialiased" suppressHydrationWarning>
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
