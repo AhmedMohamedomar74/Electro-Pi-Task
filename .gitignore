@@ -8,3 +8,8 @@ backend/.claude
 backend/.windsurf
 backend/skills-lock.json
 backend/src/generated/prisma-client
+.agents
+skills-lock.json
+stitch_task_board_productivity_app
+stitch_task_board_productivity_app.zip
+frontend
