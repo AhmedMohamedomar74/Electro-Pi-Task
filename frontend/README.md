@@ -1,36 +1,47 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Task Board — Frontend
 
-## Getting Started
+Next.js (App Router) + TypeScript + Tailwind CSS 4 client for the Task Board API.
 
-First, run the development server:
+Full component/routing conventions and the screen-by-screen implementation rules live in [`AGENTS.md`](./AGENTS.md) — that file is the source of truth for how this app is structured; this README only covers running it.
+
+## Setup
+
+Backend must be running first — see [`../backend/README.md`](../backend/README.md).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env
+npm install
+npm run dev          # http://localhost:3000 (or the next free port, e.g. 3001, if the backend already holds 3000)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Variable | Notes |
+|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | backend API base, e.g. `http://localhost:3000/api/v1` |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Test credentials
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Same accounts as the backend seed — see [`../backend/README.md#test-credentials`](../backend/README.md#test-credentials): an Admin account (from your `.env`) and `member@example.com` / `demo1234`.
 
-## Learn More
+## Routes
 
-To learn more about Next.js, take a look at the following resources:
+| Route | Auth | Notes |
+|---|---|---|
+| `/login`, `/register`, `/verify-email`, `/forgot-password` | public | full auth flow incl. link-based email verification and 3-step OTP reset |
+| `/projects` | any logged-in user | list; Admin sees create/edit/delete |
+| `/projects/[id]` | project members / Admin | header, members, Kanban board, filters |
+| `/my-tasks` | any logged-in user | tasks assigned to the current user, across all their projects |
+| `/users` | Admin only | user management, redirects Members away |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Command | Purpose |
+|---|---|
+| `npm run dev` | start dev server |
+| `npm run build` | production build |
+| `npm start` | run the production build |
+| `npm run lint` | ESLint |
+| `npx tsc --noEmit` | type-check without emitting |
 
-## Deploy on Vercel
+## Design source
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Screens were generated with Google Stitch (`../stitch_task_board_productivity_app/`) and audited against the backend API — several generated screens contained hallucinated elements (fake nav items, fake stats, a non-existent sharing feature, etc.) that were identified and stripped; see `AGENTS.md` §1's screen trust table for the full per-screen audit, and `../documentation/stitch-prompts.md` for the original design brief. Design tokens (colors, type, spacing) are documented in `AGENTS.md` §11.
